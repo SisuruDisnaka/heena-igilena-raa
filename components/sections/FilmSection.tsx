@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { initFilmShatter } from '@/lib/film/shatter';
 
 /** Web encodes of the official intro film (H.264/AAC, faststart). The 720p file is used on small or data-saving screens. */
 const SOURCES = { hd: '/assets/video/hir-1080.mp4', sd: '/assets/video/hir-720.mp4' };
@@ -38,6 +39,16 @@ export function FilmSection() {
   const progRef = useRef<HTMLSpanElement>(null);
   const userPaused = useRef(false); // a visitor's own pause wins over scroll-based resume
   const visible = useRef(false);
+  const inView = useRef(false); // the player is at least PLAY_AT visible
+  const gone = useRef(false); // the glass has fully shattered away: treat as scrolled out of the section
+  const runRef = useRef<HTMLDivElement>(null);
+  const stickRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const bgRef = useRef<HTMLCanvasElement>(null);
+  const posterRef = useRef<HTMLImageElement>(null);
+  const shardsRef = useRef<HTMLCanvasElement>(null);
+  const cueRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>('idle');
   const [muted, setMuted] = useState(true);
   const [started, setStarted] = useState(false); // first frame has played: hide the poster
@@ -88,10 +99,13 @@ export function FilmSection() {
     const seen = new IntersectionObserver((es) => {
       const r = es[es.length - 1].intersectionRatio;
       if (r >= PLAY_AT) {
+        inView.current = true;
+        if (gone.current) return;
         visible.current = true;
         if (reduced) { attach(); if (v.paused && !v.ended) setStatus('blocked'); return; }
         if (v.paused && !v.ended && !userPaused.current) void play();
       } else if (r < PAUSE_BELOW) {
+        inView.current = false;
         visible.current = false;
         pause(); // keeps currentTime, so returning resumes where it left off
       }
@@ -126,6 +140,28 @@ export function FilmSection() {
     };
   }, [attach, play, pause]);
 
+  /* Full-screen expansion + glass-shatter transition, scrubbed by scroll (lib/film/shatter.ts). Once the glass has
+     shattered away it reports "gone", which pauses exactly like scrolling out of the section; reversing resumes. */
+  useEffect(() => {
+    const [section, run, stick, head, stage, frame, video, poster, bg, canvas, cue] = [
+      frameRef.current?.closest('section') ?? null, runRef.current, stickRef.current, headRef.current, stageRef.current,
+      frameRef.current, videoRef.current, posterRef.current, bgRef.current, shardsRef.current, cueRef.current,
+    ];
+    if (!section || !run || !stick || !head || !stage || !frame || !video || !poster || !bg || !canvas || !cue) return;
+    return initFilmShatter({
+      section, run, stick, head, stage, frame, video, poster, bg, canvas, cue,
+      onGone: (g) => {
+        gone.current = g;
+        const v = videoRef.current;
+        if (!v) return;
+        if (g) { visible.current = false; pause(); return; }
+        if (!inView.current) return;
+        visible.current = true;
+        if (v.paused && !v.ended && !userPaused.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) void play();
+      },
+    });
+  }, [play, pause]);
+
   const toggleSound = () => {
     const v = videoRef.current;
     if (!v) return;
@@ -139,13 +175,18 @@ export function FilmSection() {
 
   return (
     <section id="film" className="alt" aria-labelledby="film-title">
+      <div id="fm-run" ref={runRef}><div id="fm-stick" ref={stickRef}>
       <div className="wrap">
-        <p className="fm-k rv">The Story <span aria-hidden="true">•</span> Heena Igilena Raa 2026</p>
-        <h2 id="film-title" className="rv">A Night. A&nbsp;Thousand Dreams.</h2>
-        <p className="lede rv">Every dream has a story. Here’s ours.</p>
+        <div className="fm-head" ref={headRef}>
+          <p className="fm-k rv">The Story <span aria-hidden="true">•</span> Heena Igilena Raa 2026</p>
+          <h2 id="film-title" className="rv">A Night. A&nbsp;Thousand Dreams.</h2>
+          <p className="lede rv">Every dream has a story. Here’s ours.</p>
+        </div>
 
-        <div className="fm-stage rv">
+        <div className="fm-stage rv" ref={stageRef}>
           <div ref={frameRef} className={`fm-frame is-${status}${started ? ' started' : ''}`}>
+            <canvas ref={bgRef} className="fm-bgc" width={64} height={36} aria-hidden="true" />
+            <span className="fm-bgdim" aria-hidden="true" />
             <video
               ref={videoRef}
               className="fm-video"
@@ -157,6 +198,7 @@ export function FilmSection() {
               onClick={togglePlay}
             />
             <img
+              ref={posterRef}
               className="fm-poster"
               src="/assets/video/hir-poster-960.webp"
               srcSet="/assets/video/hir-poster-960.webp 960w, /assets/video/hir-poster.webp 1920w"
@@ -188,6 +230,13 @@ export function FilmSection() {
           </div>
         </div>
       </div>
+      <canvas ref={shardsRef} className="fm-shards" aria-hidden="true" />
+      <div ref={cueRef} className="fm-cue" aria-hidden="true">
+        <span className="fm-mouse"><i /></span>
+        <span className="fm-swipe"><i /><i /></span>
+        <span className="fm-cue-tx">Scroll to explore</span>
+      </div>
+      </div></div>
     </section>
   );
 }
