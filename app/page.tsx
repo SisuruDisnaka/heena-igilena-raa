@@ -2,6 +2,7 @@ import { Navigation } from '@/components/layout/Navigation';
 import { Footer } from '@/components/layout/Footer';
 import { Hero } from '@/components/hero/Hero';
 import { StorySection } from '@/components/sections/StorySection';
+import { FilmSection } from '@/components/sections/FilmSection';
 import { ObjectivesSection } from '@/components/sections/ObjectivesSection';
 import { PerformancesSection } from '@/components/sections/PerformancesSection';
 import { GallerySection } from '@/components/sections/GallerySection';
@@ -22,6 +23,7 @@ export default function Page() {
       <main>
         <Hero />
         <StorySection />
+        <FilmSection />
         <ObjectivesSection />
         <PerformancesSection />
         <GallerySection />

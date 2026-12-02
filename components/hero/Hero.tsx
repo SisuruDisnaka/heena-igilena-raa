@@ -7,7 +7,7 @@ export function Hero() {
         <div id="sky" aria-hidden="true">
           <div className="cloud c1 hs"></div><div className="cloud c2 hs"></div>
         </div>
-        <i className="sp sp1"></i><div className="moonbox" aria-hidden="true"><div className="moon"><div className="tex" id="tex"></div><div className="dim"></div><div className="lit"></div></div><img className="mlogo" alt="" src="/assets/logo.webp" /></div>
+        <i className="sp sp1"></i><div className="moonbox" aria-hidden="true"><div className="moon"><img className="tex" src="/assets/moon.png" width={820} height={820} alt="" decoding="async" fetchPriority="high" draggable={false} /><div className="dim"></div><div className="lit"></div></div><img className="mlogo" alt="" src="/assets/logo.webp" /></div>
         <i className="sp sp2"></i><div className="hero-in">
     
           <div className="ttl">
