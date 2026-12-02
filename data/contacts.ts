@@ -49,7 +49,7 @@ export const contacts: ContactPerson[] = [
 
 export const socialLinks = {
   facebook: "https://web.facebook.com/profile.php?id=61555815068525",
-  tiktok: "" as string,
+  tiktok: "https://www.tiktok.com/@heenaigilenaraa?_r=1&_t=ZS-9BtBujnn7y9",
 };
 
 export function telHref(phone: string): string {
