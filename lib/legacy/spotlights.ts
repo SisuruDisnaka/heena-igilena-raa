@@ -2,6 +2,7 @@
 /* eslint-disable */
 /* Ported verbatim from the approved artifact so timings and behaviour stay identical.
    Browser-only: called from <LegacyEffects/> inside useEffect (see lib/legacy/mount.ts). */
+import { themeRGB, themeRGBArray } from '@/lib/theme';
 const $ = (s: string) => document.querySelector(s) as any;
 
 export function initSpotlights(): void {
@@ -16,7 +17,7 @@ for(let x=0;x<w;x++){const u=(x-w/2+.5)/hw,a=Math.exp(-u*u*5)*fall,i=(r*w+x)*4;d
 g.putImageData(im,0,0);return c}
 function lampSprite(rgb){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
 r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(.2,'rgba('+rgb+',.55)');r.addColorStop(1,'rgba('+rgb+',0)');g.fillStyle=r;g.fillRect(0,0,64,64);return c}
-const SPR=[beamSprite([255,236,190]),beamSprite([176,156,225])],LAMP=[lampSprite('255,236,190'),lampSprite('176,156,225')];
+const WARM=themeRGB('champ','255,243,217'),COOL=themeRGB('lilac','232,170,238');const SPR=[beamSprite(themeRGBArray('champ','255,243,217')),beamSprite(themeRGBArray('lilac','232,170,238'))],LAMP=[lampSprite(WARM),lampSprite(COOL)];
 /* [srcX, srcY (fractions of hero, may be off-screen), moonBeam, baseDeg, ampDeg, speed, phase, length(xH), width(xLength), intensity, colour, focusRate] */
 const DESK=[
 [-.03,1.02,1,16,26,.17,0,1.45,.26,.60,0,.11],[.13,1.05,1,-12,22,.23,1.7,1.30,.20,.50,1,.14],

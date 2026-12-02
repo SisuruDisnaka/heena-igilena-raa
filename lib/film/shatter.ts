@@ -3,11 +3,16 @@
  * Scroll timeline inside #fm-run (V = height of the sticky stage, one screen):
  *   A  expand   the card grows into a full-viewport frame, the heading fades away
  *   B  hold     full-screen playback with the "scroll to explore" cue
- *   C  shatter  cracks race out from an impact point, the surface breaks into irregular Voronoi shards that tilt,
- *               spin and fly apart; the next section scrolls up underneath (the run overlaps it by exactly V)
+ *   C  shatter  five gradual stages: cracks race out from an impact point and grow more visible; the shards loosen;
+ *               a break wave sends them tilting, spinning and flying apart from the centre outward; the last edge
+ *               pieces clear and the next section is revealed (it scrolls up underneath: the run overlaps it by V)
+ *               Desktop gets a longer shatter for fine control; mobile a shorter one with a scroll stop at each stage,
+ *               so a single flick advances one stage instead of finishing the effect
  * The shards are drawn with WebGL and textured with the live <video> frame, so the film keeps playing on the glass.
  * Reduced motion: no pinning at all (CSS keeps the original inline layout and this module stays idle).
  * No WebGL: phase C falls back to a soft fade. */
+
+import { themeRGBArray } from '@/lib/theme';
 
 type Opts = {
   section: HTMLElement; run: HTMLElement; stick: HTMLElement; head: HTMLElement; stage: HTMLElement; frame: HTMLElement;
@@ -15,10 +20,12 @@ type Opts = {
   onGone: (gone: boolean) => void;
 };
 
-/* Phase lengths in screens. Keep in sync with #fm-run height in globals.css: 1 (stage) + A + B + C(=1). */
-const PHASES = { desk: { a: 0.8, b: 0.6 }, mob: { a: 0.6, b: 0.45 } };
+/* Phase lengths in screens. Keep in sync with #fm-run height in globals.css: 1 (stage) + A + B + C. */
+const PHASES = { desk: { a: 0.8, b: 0.6, c: 1.4 }, mob: { a: 0.6, b: 0.45, c: 0.8 } };
+/** Mobile scroll stops (shatter progress): full screen, cracks spread, break wave under way, last pieces, revealed. */
+const MOB_STOPS = [0, 0.3, 0.52, 0.74, 1];
 /** Shatter progress at which every shard has left; from here the film counts as scrolled away. */
-const GONE_AT = 0.88;
+const GONE_AT = 0.95;
 
 const cl = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ss = (a: number, b: number, x: number) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -95,10 +102,10 @@ function buildShards(W: number, H: number, mob: boolean): Shard[] {
     out.push({
       cx, cy, v: poly, h, cw: cw.map((w) => w * (1 - 0.45 * dn)), R, dn,
       dx: Math.cos(ang0), dy: Math.sin(ang0),
-      D: diag * (0.45 + 0.45 * r()) * (0.75 + 0.5 * (1 - dn)),
+      D: diag * (0.45 + 0.45 * r()) * (0.75 + 0.5 * (1 - dn)) * 0.55, // travel paced so shards stay in view while the wave spreads
       zf: q < 0.78 ? 220 + 620 * r() : -180 - 220 * r(),
       ux: Math.cos(ax), uy: Math.sin(ax), ang: (0.7 + 1.9 * r()) * (r() < 0.5 ? -1 : 1), rz: (r() - 0.5) * 2.2,
-      crackAt: 0.02 + 0.13 * Math.pow(dn, 0.8), delay: 0.17 + 0.2 * dn + 0.05 * r(), dur: 0.4 + 0.05 * r(),
+      crackAt: 0.02 + 0.26 * Math.pow(dn, 0.8), delay: 0.3 + 0.48 * dn + 0.03 * r(), dur: 0.2 + 0.03 * r(),
     });
   });
   return out;
@@ -113,10 +120,10 @@ void main(){v_src=a_src;v_d=a_d;v_f=a_f;v_s=a_s;v_e=a_e;gl_Position=a_pos;}`;
    local xy), v_e = how much this triangle's outer edge faces the light (bevel highlight vs shadowed edge). */
 const FS = `precision mediump float;
 uniform sampler2D u_vid;uniform sampler2D u_bg;uniform vec4 u_rect;uniform vec2 u_size;uniform vec2 u_bgTex;
-uniform float u_mode;uniform float u_hasVid;uniform float u_shadow;uniform float u_paused;
+uniform float u_mode;uniform float u_hasVid;uniform float u_shadow;uniform float u_paused;uniform vec3 u_dark;uniform vec3 u_ink;
 varying vec2 v_src;varying float v_d;varying vec4 v_f;varying vec3 v_s;varying float v_e;
 vec3 base(vec2 p){
-  vec2 uv=(p-u_rect.xy)/u_rect.zw;vec3 c;vec3 dark=vec3(5.,8.,26.)/255.;
+  vec2 uv=(p-u_rect.xy)/u_rect.zw;vec3 c;vec3 dark=u_dark;
   if(uv.x>=0.&&uv.x<=1.&&uv.y>=0.&&uv.y<=1.){c=u_hasVid>.5?texture2D(u_vid,uv).rgb:dark;}
   else if(u_mode>.5){
     vec2 b0=-.08*u_size,bs=1.16*u_size,q=(p-b0)/bs;float ba=bs.x/bs.y,ta=16./9.;vec2 t=q;
@@ -125,7 +132,7 @@ vec3 base(vec2 p){
     for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)acc+=texture2D(u_bg,t+vec2(float(i),float(j))*u_bgTex*1.4).rgb;
     c=mix(acc/9.,dark,.5);
   }else c=dark;
-  vec3 ink=vec3(11.,19.,43.)/255.;float y=p.y/u_size.y;
+  vec3 ink=u_ink;float y=p.y/u_size.y;
   if(u_paused>.5){
     c=mix(c,ink,y>.6?.85*(y-.6)/.4:0.);
     float r=clamp(length((p/u_size-.5)*2.)/1.41421,0.,1.);
@@ -172,11 +179,14 @@ function createRenderer(canvas: HTMLCanvasElement, video: HTMLVideoElement, post
   const U = (n: string) => gl.getUniformLocation(prog, n);
   const uRect = U('u_rect'), uSize = U('u_size'), uBgTex = U('u_bgTex'), uMode = U('u_mode'), uHas = U('u_hasVid'), uShadow = U('u_shadow'), uPaused = U('u_paused');
   gl.uniform1i(U('u_vid'), 0); gl.uniform1i(U('u_bg'), 1);
+  /* frame background and veil tones, from the same theme tokens the DOM frame uses, so the hand-off stays seamless */
+  const rgb = (n: string, f: string) => themeRGBArray(n, f).map((x) => x / 255) as [number, number, number];
+  gl.uniform3f(U('u_dark'), ...rgb('deep', '11,1,14')); gl.uniform3f(U('u_ink'), ...rgb('night', '18,2,22'));
   const tex = (unit: number) => {
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((p) => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([5, 8, 26, 255]));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([...themeRGBArray('deep', '11,1,14'), 255]));
     return t;
   };
   const tVid = tex(0), tBg = tex(1);
@@ -217,7 +227,7 @@ function createRenderer(canvas: HTMLCanvasElement, video: HTMLVideoElement, post
     const st = shards.map((sh) => {
       const t = cl((s - sh.delay) / sh.dur);
       const sep = ss(0, 0.12, t);
-      const push = cl((s - sh.crackAt) / Math.max(0.01, sh.delay - sh.crackAt)) * 1.2; // cracks open a hair before breaking
+      const push = ss(0, 1, cl((s - sh.crackAt) / Math.max(0.01, sh.delay - sh.crackAt))) * 2.4; // shards loosen before breaking
       const mv = sh.D * (0.1 * (1 - Math.pow(1 - t, 3)) + 0.9 * Math.pow(t, 2.2));
       const tx = sh.dx * (mv + push), ty = sh.dy * (mv + push) + 0.22 * H * t * t, tz = sh.zf * (0.2 * t + 0.8 * t * t);
       const th = sh.ang * (0.25 * t + 0.75 * t * t), ph = sh.rz * t;
@@ -228,7 +238,7 @@ function createRenderer(canvas: HTMLCanvasElement, video: HTMLVideoElement, post
       const nx = m[2], ny = m[5], nz = m[8], nl = nx * L[0] + ny * L[1] + nz * L[2];
       const light = cl(1 + 0.5 * (nl - L[2]), 0.5, 1.3);
       const rz2 = 2 * nl * nz - L[2], spec = Math.pow(Math.max(0, rz2), 28) * 0.85 * sep;
-      const alpha = 1 - ss(0.6, 1, t), crack = ss(sh.crackAt, sh.crackAt + 0.04, s) * (1 - sep);
+      const alpha = 1 - ss(0.6, 1, t), crack = ss(sh.crackAt, sh.crackAt + 0.05, s) * (0.55 + 0.45 * ss(0.05, 0.38, s)) * (1 - sep); // cracks spread, then deepen
       return { sh, t, sep, tx, ty, tz, m, light, spec, alpha, crack };
     });
     order.length = 0;
@@ -306,7 +316,8 @@ export function initFilmShatter(o: Opts): () => void {
   const bgx = o.bg.getContext('2d');
 
   let alive = true, raf = 0, active = false, mob = false, gone = false, glDead = false, layoutDone = false;
-  let W = 0, V = 0, Hf = 0, runTop = 0, A = 1, B = 1, sx = 0, sy = 0, sw = 0, sh = 0;
+  let W = 0, V = 0, Hf = 0, runTop = 0, A = 1, B = 1, C = 1, sx = 0, sy = 0, sw = 0, sh = 0;
+  const stops: HTMLElement[] = [];
   let s = 0, a = 0, bgTick = 0, lw = 0, lh = 0, shardsFor = '';
   let ren: Renderer | null = null;
 
@@ -324,7 +335,7 @@ export function initFilmShatter(o: Opts): () => void {
 
   function layout() {
     if (!alive) return;
-    if (reduced.matches) { active = false; clearInline(); stop(); if (gone) { gone = false; o.onGone(false); } return; }
+    if (reduced.matches) { active = false; clearInline(); stop(); stops.forEach((el) => el.remove()); stops.length = 0; if (gone) { gone = false; o.onGone(false); } return; }
     active = true;
     mob = mobQ.matches;
     lw = innerWidth; lh = innerHeight;
@@ -336,7 +347,18 @@ export function initFilmShatter(o: Opts): () => void {
     sx = o.stage.offsetLeft; sy = o.stage.offsetTop; sw = o.stage.offsetWidth; sh = o.stage.offsetHeight;
     runTop = o.run.getBoundingClientRect().top + scrollY;
     const ph = mob ? PHASES.mob : PHASES.desk;
-    A = ph.a * V; B = ph.b * V;
+    A = ph.a * V; B = ph.b * V; C = ph.c * V;
+    /* mobile: scroll-snap stops at the shatter stages (positioned for the root's scroll-padding-top) */
+    stops.forEach((el) => el.remove()); stops.length = 0;
+    if (mob) {
+      const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      MOB_STOPS.forEach((k) => {
+        const el = document.createElement('i');
+        el.className = 'fm-snap'; el.setAttribute('aria-hidden', 'true');
+        el.style.top = (A + B + k * C + pad).toFixed(1) + 'px';
+        o.run.appendChild(el); stops.push(el);
+      });
+    }
     o.canvas.style.height = Hf + 'px';
     layoutDone = true; shardsFor = '';
     update(true);
@@ -364,7 +386,7 @@ export function initFilmShatter(o: Opts): () => void {
   function update(force = false) {
     if (!active || !layoutDone) return;
     const y = scrollY - runTop;
-    const na = cl(y / A), ns = cl((y - A - B) / V);
+    const na = cl(y / A), ns = cl((y - A - B) / C);
     if (!force && na === a && ns === s && !needsLoop()) return;
     a = na; s = ns;
     const e = ez(a);
@@ -439,5 +461,6 @@ export function initFilmShatter(o: Opts): () => void {
     o.video.removeEventListener('loadeddata', onPlay);
     ren?.dispose(); ren = null;
     probe.remove(); clearInline();
+    stops.forEach((el) => el.remove());
   };
 }

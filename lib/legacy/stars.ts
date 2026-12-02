@@ -2,6 +2,7 @@
 /* eslint-disable */
 /* Ported verbatim from the approved artifact so timings and behaviour stay identical.
    Browser-only: called from <LegacyEffects/> inside useEffect (see lib/legacy/mount.ts). */
+import { themeRGB } from '@/lib/theme';
 const $ = (s: string) => document.querySelector(s) as any;
 
 export function initStars(): void {
@@ -13,7 +14,7 @@ let W=0,H=0,dpr=1,R=140,sd=11;const rnd=()=>(sd=(sd*9301+49297)%233280)/233280;
 const K=.018,DAMP=.82,STR=1.0,GS=.55;
 function spr(c){const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
 r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.14,'rgba('+c+',.95)');r.addColorStop(.4,'rgba('+c+',.22)');r.addColorStop(1,'rgba('+c+',0)');g.fillStyle=r;g.fillRect(0,0,64,64);return k}
-const SP=[spr('244,236,238'),spr('176,156,225'),spr('240,192,90')];
+const LIL=themeRGB('lilac','232,170,238');const SP=[spr(themeRGB('ink','247,234,243')),spr(LIL),spr(themeRGB('gold','238,176,85'))];
 const DEFS=[ /* points, edges, cx, cy, size (fractions) */
 [[[-1,-.1],[-.65,-.02],[-.32,.05],[0,.12],[.02,.5],[.55,.55],[.5,.15]],[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]],.12,.2,.11],
 [[[-1,-.3],[-.5,.3],[0,-.2],[.5,.3],[1,-.3]],[[0,1],[1,2],[2,3],[3,4]],.88,.16,.1],
@@ -56,7 +57,7 @@ if(pas>.01){const dx=o.x-px,dy=o.y-py,d=Math.hypot(dx,dy);if(d<R&&d>.1){const q=
 if(o.k>=0){const c=C[o.k];ax+=c.gx*o.w;ay+=c.gy*o.w;pr=Math.max(pr,c.gi*.8)}
 o.g+=(pr-o.g)*Math.min(1,.1*f);o.vx=(o.vx+ax*f)*dm;o.vy=(o.vy+ay*f)*dm;o.x+=o.vx*f;o.y+=o.vy*f});
 ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='source-over';ctx.lineWidth=.8;
-C.forEach(c=>c.E.forEach(e=>{const a=c.st[e[0]],b=c.st[e[1]],al=(.13*c.fade+(a.g+b.g)*.1)*(1);ctx.strokeStyle='rgba(176,156,225,'+Math.min(.34,al)+')';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}));
+C.forEach(c=>c.E.forEach(e=>{const a=c.st[e[0]],b=c.st[e[1]],al=(.13*c.fade+(a.g+b.g)*.1)*(1);ctx.strokeStyle='rgba('+LIL+','+Math.min(.34,al)+')';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}));
 ctx.globalCompositeOperation='lighter';
 S.forEach(o=>{const tw=calm?.85:.7+.3*Math.sin(t*o.sp+o.ph);let a=o.a*tw;if(o.t==2&&!calm)a*=.85+.15*Math.sin(t*.4+o.ph*2);
 a=Math.min(1,a+o.g*.35);const s=o.r*7*(1+o.g*.9);ctx.globalAlpha=a;ctx.drawImage(SP[o.c],o.x-s/2,o.y-s/2,s,s)});ctx.globalAlpha=1}
