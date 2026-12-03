@@ -4,7 +4,7 @@ const ann = 'will be announced here and through the official channels as soon as
 
 export const faqs: { q: string; a: string }[] = [
   { q: 'When and where is the event?', a: `${formatEventDate()}, ${event.timeLabel}, at ${event.venue}.` },
-  { q: 'How can I get tickets?', a: event.tickets || `Ticket information ${ann}` },
-  { q: 'Who organises Heena Igilena Raa?', a: 'The Faculty of Computing, University of Sri Jayewardenepura. 2026 is the second edition.' },
+  { q: 'How can I get tickets?', a: 'Free for all.' },
+  { q: 'Who organises Heena Igilena Raa?', a: "The Students' Union of Faculty of Computing, University of Sri Jayewardenepura. 2026 is the second edition." },
   { q: 'How can I contact the organisers?', a: event.email || event.whatsapp ? 'Use the email or WhatsApp options in the contact section below.' : `Official contact details ${ann}` },
 ];

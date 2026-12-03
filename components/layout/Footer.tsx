@@ -6,7 +6,7 @@ export function Footer() {
         <img src="/assets/logo.webp" width="150" height="114" alt="Heena Igilena Raa logo" loading="lazy" />
         <p className="si" style={{ fontSize: '1.5rem', color: 'var(--gold)' }}>හීන ඉගිලෙන රෑ 2026</p>
         <p>HEENA IGILENA RAA 2026</p>
-        <p>Faculty of Computing, University of Sri Jayewardenepura, Sri Lanka</p>
+        <p>Students&apos; Union of Faculty of Computing, University of Sri Jayewardenepura, Sri Lanka</p>
         <p className="si" style={{ color: 'var(--pink)' }}>අපූර්ව හීන වල නොදුටු ඉසව් සොයා යන... <span style={{ color: 'var(--gold)' }}>හීන ඉගිලෙන රෑ</span></p>
         {event.social.length > 0 && (
               <p id="soc">
